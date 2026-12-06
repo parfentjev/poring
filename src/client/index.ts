@@ -31,14 +31,13 @@ export class Client {
   async run() {
     const { logger, config, signal, eventManager } = this.props
 
-    const poker = new Poker(eventManager)
     while (signal.aborted === false) {
       const tlsSocket = connect({
         host: config.client.serverAddress,
         port: config.client.serverPort,
       })
 
-      poker.onTimeout(() => {
+      const poker = new Poker(eventManager, () => {
         logger.warn('server did not respond to PING, disconnecting')
         tlsSocket.destroy()
       })
@@ -53,6 +52,7 @@ export class Client {
 
         logger.warn({ err }, 'tls socket error')
       } finally {
+        poker.dispose()
         tlsSocket.destroy()
       }
 
