@@ -1,3 +1,4 @@
+import { setTimeout } from 'timers/promises'
 import type { Connected, Disconnected, Ping, PrivateMessage, State, Welcome } from '../client/events.js'
 import type { ClientEvenetManager } from '../client/index.js'
 import type { EventContext } from '../event.js'
@@ -15,7 +16,20 @@ async function onConnected(ctx: EventContext<State, Connected>) {
 }
 
 async function onWelcome(ctx: EventContext<State, Welcome>) {
-  ctx.state.send(`JOIN ${ctx.state.config.core.autojoin}`)
+  const { config, send, signal } = ctx.state
+  for (const [index, entry] of config.core.autojoin.entries()) {
+    if (index > 0) {
+      try {
+        await setTimeout(5_000, undefined, { signal })
+      } catch (error: unknown) {
+        if (signal.aborted) return
+        throw error
+      }
+    }
+
+    if (signal.aborted) return
+    send(`JOIN ${entry}`)
+  }
 }
 
 async function onPing(ctx: EventContext<State, Ping>) {

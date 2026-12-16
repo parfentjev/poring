@@ -5,10 +5,11 @@ import type { TypeEventMap } from '../event.js'
 import type { Metadata } from '../metadata.js'
 
 export type State = {
-  logger: Logger
-  metadata: Metadata
-  config: ListenerConfig
-  send: SendFn
+  readonly logger: Logger
+  readonly metadata: Metadata
+  readonly config: ListenerConfig
+  readonly signal: AbortSignal
+  readonly send: SendFn
 }
 
 export type SendFn = (message: string) => void

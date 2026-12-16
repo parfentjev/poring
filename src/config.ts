@@ -23,7 +23,7 @@ export type ListenerCoreConfig = {
   readonly nickname: string
   readonly username: string
   readonly realname: string
-  readonly autojoin: string | undefined
+  readonly autojoin: readonly string[]
 }
 
 export type ListenerSaslConfig = {
@@ -34,7 +34,7 @@ export type ListenerSaslConfig = {
 
 export type ListenerRaweceekConfig = {
   readonly serviceUrl: string
-  readonly listenOn: string[]
+  readonly listenOn: readonly string[]
 }
 
 export function loadConfig(processEnv: NodeJS.ProcessEnv): Config {
@@ -51,7 +51,10 @@ export function loadConfig(processEnv: NodeJS.ProcessEnv): Config {
         nickname: env.required('LISTENER_CORE_NICKNAME'),
         username: env.optional('LISTENER_CORE_USERNAME') ?? DEFAULT_USERNAME,
         realname: env.optional('LISTENER_CORE_REALNAME') ?? DEFAULT_REALNAME,
-        autojoin: env.optional('LISTENER_CORE_AUTOJOIN'),
+        autojoin: env
+          .optional('LISTENER_CORE_AUTOJOIN')
+          .split(',')
+          .map((entry) => entry.trim()),
       },
       sasl: {
         enabled: env.optional('LISTENER_SASL_ENABLED') === 'true',
