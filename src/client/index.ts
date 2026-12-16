@@ -76,6 +76,7 @@ export class Connection {
   private readonly config: Config
   private readonly eventManager: ClientEvenetManager
   private readonly signal: AbortSignal
+  private readonly lifetime = new AbortController()
   private messageBuffer: string
 
   constructor(socket: TLSSocket, props: ClientProps) {
@@ -99,6 +100,7 @@ export class Connection {
         logger: this.logger.child({ component: 'event-listener' }),
         metadata: this.metadata,
         config: this.config.listener,
+        signal: this.lifetime.signal,
         send: this.send,
       },
       event: event,
@@ -112,7 +114,11 @@ export class Connection {
       return
     }
 
-    this.logger.debug(`<= ${message}`)
+    // these commands can contain passwords
+    if (!/^(?:JOIN|AUTHENTICATE) /i.test(message)) {
+      this.logger.debug(`<= ${message}`)
+    }
+
     this.socket.write(`${message}\r\n`, (e: unknown) => e && this.logger.warn({ err: e }, 'socket.write error'))
   }
 
@@ -122,6 +128,7 @@ export class Connection {
     } catch (error: unknown) {
       this.logger.warn({ err: error }, 'socket closed with an error')
     } finally {
+      this.lifetime.abort()
       this.emit({ type: 'disconnected' })
       this.signal.removeEventListener('abort', this.onAbort)
     }
@@ -139,7 +146,8 @@ export class Connection {
     }
   }
 
-  private readonly onAbort = (_: Event) => {
+  private readonly onAbort = () => {
+    this.lifetime.abort()
     this.send(`QUIT :${this.config.client.quitMessage}`)
   }
 }

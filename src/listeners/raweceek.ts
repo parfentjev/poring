@@ -27,12 +27,25 @@ async function onMessage(ctx: EventContext<State, PrivateMessage>) {
 
   const config = ctx.state.config.raweceek
   if (config.listenOn.includes(ctx.event.receiver)) {
-    await handle(config, ctx.state.send, ctx.event.receiver)
+    const { send, signal } = ctx.state
+    try {
+      await handle(config, send, ctx.event.receiver, signal)
+    } catch (error: unknown) {
+      if (signal.aborted && error === signal.reason) return
+      throw error
+    }
   }
 }
 
-async function handle(config: ListenerRaweceekConfig, send: (message: string) => void, channel: string) {
-  const response = await fetch(`${config.serviceUrl}/api/v2/status`, { signal: AbortSignal.timeout(1_000) })
+async function handle(
+  config: ListenerRaweceekConfig,
+  send: (message: string) => void,
+  channel: string,
+  signal: AbortSignal
+) {
+  const response = await fetch(`${config.serviceUrl}/api/v2/status`, {
+    signal: AbortSignal.any([signal, AbortSignal.timeout(1_000)]),
+  })
   if (response.ok === false) {
     throw new Error(`response status: ${response.status}`)
   }
