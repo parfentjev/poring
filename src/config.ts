@@ -51,10 +51,7 @@ export function loadConfig(processEnv: NodeJS.ProcessEnv): Config {
         nickname: env.required('LISTENER_CORE_NICKNAME'),
         username: env.optional('LISTENER_CORE_USERNAME') ?? DEFAULT_USERNAME,
         realname: env.optional('LISTENER_CORE_REALNAME') ?? DEFAULT_REALNAME,
-        autojoin: env
-          .optional('LISTENER_CORE_AUTOJOIN')
-          .split(',')
-          .map((entry) => entry.trim()),
+        autojoin: (env.optional('LISTENER_CORE_AUTOJOIN') ?? '').split(',').map((entry) => entry.trim()),
       },
       sasl: {
         enabled: env.optional('LISTENER_SASL_ENABLED') === 'true',
